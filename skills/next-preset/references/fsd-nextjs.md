@@ -80,6 +80,7 @@ export { getExampleData as GET } from '@/_app/api-routes'
 | `src/_pages/home/ui/home-page.tsx` | `export const HomePage = () => { ... }` |
 | `src/_pages/home/index.ts` | `export { HomePage } from './ui/home-page'` |
 | `src/_pages/home/ui/home-page.test.tsx` | 제목이 보이는지 확인하는 테스트 하나 |
+| `e2e/home.spec.ts` | `/`에 접속해 제목이 보이는지 확인하는 Playwright 테스트 하나 |
 | `app/page.tsx` | `export { HomePage as default } from '@/_pages/home'` |
 | `src/{widgets,features,entities,shared}/.gitkeep` | 빈 파일 |
 

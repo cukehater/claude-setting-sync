@@ -3,11 +3,13 @@
 공용 설정은 루트에 한 벌, 앱은 `apps/web`. `packages/`는 공유할 코드가 생길 때 만든다.
 
 ```
-apps/web/            # Next.js 앱: app/, src/, vitest.*, tsconfig.json, next.config.ts
+apps/web/            # Next.js 앱: app/, src/, e2e/, vitest.*, playwright.config.ts, tsconfig.json, next.config.ts
 turbo.json  pnpm-workspace.yaml  package.json
 eslint.config.mjs  prettier.config.mjs  commitlint.config.mjs  lint-staged.config.mjs
 steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierignore
 ```
+
+본문 5절의 tsconfig 엄격 옵션은 앱마다 넣는다. 앱들이 공용 base tsconfig를 `extends`하면 base에 둔다.
 
 ## 생성
 
@@ -19,11 +21,15 @@ steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierigno
    allowBuilds:
      sharp: false
      unrs-resolver: false
+     agent-browser: false
+   permissions:
+     agent-browser:
+       skills: true
    ```
 2. `create-next-app`을 `apps/web`에 실행한 뒤 앱의 `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `eslint.config.mjs`와 `package.json`의 `packageManager`, `eslint`, `eslint-config-next`, `lint` 스크립트를 지운다. 앱에도 `type=module`을 설정한다.
 3. 패키지를 나눠 설치한다.
-   - 루트(`pnpm add -wD`): turbo, typescript, ESLint 전체, prettier, husky, lint-staged, knip, steiger, `@feature-sliced/steiger-plugin`, `@commitlint/cli`
-   - 앱(`pnpm --filter ./apps/web add`): next, react, react-dom / `-D` typescript, `@types/*`, vitest, `@vitejs/plugin-react`, jsdom, `@testing-library/*`, Tailwind(선택)
+   - 루트(`pnpm add -wD`): turbo, typescript, ESLint 전체, prettier, husky, lint-staged, knip, steiger, `@feature-sliced/steiger-plugin`, `@commitlint/cli`, agent-browser(설치 후 `pnpm exec agent-browser install`)
+   - 앱(`pnpm --filter ./apps/web add`): next, react, react-dom / `-D` typescript, `@types/*`, vitest, `@vitejs/plugin-react`, jsdom, `@testing-library/*`, `@playwright/test`(설치 후 `pnpm --filter ./apps/web exec playwright install chromium`), Tailwind(선택)
 4. 루트 `.gitignore`를 만든다. 앱의 것은 루트 `node_modules`와 `.turbo`를 막지 못한다.
 
    ```
@@ -34,6 +40,8 @@ steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierigno
    build
    dist
    coverage
+   test-results
+   playwright-report
    *.tsbuildinfo
    next-env.d.ts
    .env*
@@ -55,6 +63,10 @@ steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierigno
    allowBuilds:
      sharp: false
      unrs-resolver: false
+     agent-browser: false
+   permissions:
+     agent-browser:
+       skills: true
    ```
 2. 내부 패키지를 가리키는 버전(`*`, `^0.0.0` 등)을 모두 `workspace:*`로 바꾼다. 그대로 두면 레지스트리에서 찾다가 `pnpm import`가 실패한다.
 3. 앱의 `eslint`, `eslint-config-next`, `lint` 스크립트, ESLint 설정을 지우고 루트 설정을 쓴다. 앱마다 `type=module`을 설정하고 FSD 이동을 한다.
@@ -92,8 +104,8 @@ steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierigno
 
 | 이름 | 값 |
 |---|---|
-| dev / build / typecheck / test / steiger | `turbo run <이름>` |
-| lint / lint:fix / format / format:check / knip / prepare | 단일 앱과 동일 |
+| dev / build / typecheck / test / test:e2e / steiger | `turbo run <이름>` |
+| lint / lint:fix / format / format:check / knip / prepare / browser / check / verify | 단일 앱과 동일 |
 
 앱:
 
@@ -101,4 +113,5 @@ steiger.config.ts  knip.json  .husky/  .gitignore  .gitattributes  .prettierigno
 |---|---|
 | typecheck | `next typegen && tsc --noEmit` |
 | test / test:watch | `vitest run` / `vitest` |
+| test:e2e | `playwright test` |
 | steiger | `steiger ./src --fail-on-warnings --config ../../steiger.config.ts` |

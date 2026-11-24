@@ -6,9 +6,10 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
-    "dev": { "cache": false, "persistent": true },
+    "dev": { "cache": false, "persistent": true, "passThroughEnv": ["PORT"] },
     "typecheck": { "dependsOn": ["^typecheck"] },
     "test": {},
+    "test:e2e": { "cache": false, "passThroughEnv": ["PORT"] },
     "steiger": { "inputs": ["src/**", "$TURBO_ROOT$/steiger.config.ts"] }
   }
 }

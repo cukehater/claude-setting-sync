@@ -12,12 +12,13 @@
 
 | 대상 | 처리 |
 |---|---|
-| ESLint, Prettier, commitlint, lint-staged, husky, Vitest, knip, steiger, Turborepo | 프리셋 파일과 스크립트로 교체 |
+| ESLint, Prettier, commitlint, lint-staged, husky, Vitest, Playwright, knip, steiger, Turborepo | 프리셋 파일과 스크립트로 교체. 단 기존 `turbo.json`의 `env`·`globalEnv`·`passThroughEnv`·`globalPassThroughEnv`·`globalDependencies`와 프리셋에 없는 task는 옮겨 넣는다. Turbo strict 모드는 선언하지 않은 환경 변수를 task에서 지워, 빠지면 CI·배포 빌드가 깨진다 |
+| 기존 Playwright spec | `e2e/`로 옮긴다. 다른 `playwright.config.*`는 지운다 |
 | Jest, Biome 등 역할이 겹치는 도구 | 제거하고 프리셋 도구로 전환. 테스트 코드는 Vitest API로 변환 |
 | npm, yarn, bun | pnpm으로 전환. CI, Dockerfile, 문서의 명령과 lockfile 이름, Node 버전도 변경. Dockerfile의 `COPY`는 실제 있는 파일만 적는다 |
 | Next.js, React, TypeScript, ESLint, Tailwind | 본문 3절 버전으로 업그레이드. 공식 codemod를 먼저 쓴다 |
 | 커밋 type | 프리셋 목록만. 기존 히스토리의 다른 type은 추가하지 않는다 |
-| `tsconfig.json` | `paths`를 맞추고 `baseUrl`을 지운다(TypeScript 6에서 오류). `baseUrl`에 기댄 import(`components/x`)는 `@/` 경로로 바꾼다. 나머지는 유지 |
+| `tsconfig.json` | 본문 5절의 엄격 옵션을 넣는다. `paths`를 맞추고 `baseUrl`을 지운다(TypeScript 6에서 오류). `baseUrl`에 기댄 import(`components/x`)는 `@/` 경로로 바꾼다. 나머지는 유지 |
 | `next.config`, 환경 변수, 배포 설정 | 프리셋 대상이 아니므로 값은 유지. 업그레이드로 폐기된 옵션만 바꾼다(예: `images.domains` → `remotePatterns`) |
 | CommonJS `.js` 파일 | `type: module`에서 깨지므로 `module.exports`·`require`를 ESM으로 바꾼다. 바꿀 수 없으면 확장자를 `.cjs`로 한다 |
 
@@ -37,7 +38,7 @@ pnpm dlx @next/codemod@latest middleware-to-proxy . --force      # Next.js 16 �
 
 codemod의 `--force`는 git 상태 검사만 건너뛴다. 1절에서 작업 트리를 확인했으므로 쓴다.
 
-이어서 본문 4절의 `pnpm add` 명령으로 설치하고, 걷어낸 도구를 `pnpm remove`로 지운 뒤, 본문 6절대로 설정과 스크립트를 넣는다.
+이어서 본문 4절의 `pnpm-workspace.yaml` 권한(`allowBuilds`·`permissions`)을 넣고 `pnpm add` 명령으로 설치하고, 걷어낸 도구를 `pnpm remove`로 지운 뒤, 본문 6절대로 설정과 스크립트를 넣는다.
 
 기존 테스트의 실행에 필요한 항목(setup 코드, alias, mock)만 프리셋의 `vitest.config.mts`·`vitest.setup.ts`에 덧붙인다.
 
@@ -85,6 +86,7 @@ codemod의 `--force`는 git 상태 검사만 건너뛴다. 1절에서 작업 트
 
 - 프리셋 규칙에 걸리는 코드는 설정이 아니라 **코드를 고친다.**
 - 타입 이름 접미사, 핸들러 이름처럼 동작이 바뀌지 않는 위반은 바로 고친다.
+- 엄격 옵션으로 새로 생긴 타입 오류도 옵션을 끄지 않고 코드로 고친다. 타입만 바꾸면 되는 것은 바로 고치고, 런타임 분기를 더해야 하는 것(`noUncheckedIndexedAccess`의 `undefined` 처리 등)은 아래 목록에 넣는다.
 - 고치면 동작이 바뀌는 위반(`react-hooks`, 접근성 등)과 사용처가 없다고 나온 코드의 삭제는 목록을 보여주고 답을 받은 뒤 고친다.
 - 1절에서 통과하던 항목이 실패하면 반드시 고친다.
 - **유일한 예외:** 적용 전부터 실패하던 테스트·빌드의 로직 오류는 고치지 않고 보고한다. 이 실패만 남은 경우 종료 코드가 0이 아니어도 된다.

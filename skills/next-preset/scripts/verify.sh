@@ -2,7 +2,7 @@
 # 프로젝트 검사를 한 번에 실행한다. 통과는 한 줄, 실패는 로그 끝부분만 출력한다.
 #
 # 사용법 (저장소 루트에서):
-#   verify.sh                  전체: 스크립트 7종 + FSD 구조 + 설정 일치 + hook + commitlint + 버전
+#   verify.sh                  전체: 스크립트 7종 + FSD 구조 + tsconfig 엄격 옵션 + 설정 일치 + hook + commitlint + 버전
 #   verify.sh lint steiger     지정한 스크립트만
 #   verify.sh --baseline       적용 전 상태 기록: 있는 스크립트만 실행, 항상 0으로 종료
 #
@@ -50,6 +50,8 @@ if [ "$full" -eq 1 ]; then
   [ -n "$apps" ] || bad "next 의존성이 있는 앱을 찾을 수 없다"
   for app in $apps; do
     app=$(dirname "$app")
+    # next를 peer·dev 의존성으로만 둔 공유 패키지(packages/ui 등)는 앱이 아니다
+    [ -d "$app/app" ] || [ -d "$app/pages" ] || continue
     issue=""
     for l in _app _pages widgets features entities shared; do
       d="$app/src/$l"
@@ -59,6 +61,14 @@ if [ "$full" -eq 1 ]; then
       if [ "$n" -gt 0 ] && [ -f "$d/.gitkeep" ]; then issue="$issue $l(.gitkeep 불필요)"; fi
     done
     if [ -z "$issue" ]; then ok "FSD 레이어 ($app)"; else bad "FSD 레이어 ($app):$issue"; fi
+
+    # tsconfig: extends·주석까지 해석한 값으로 엄격 옵션을 본다
+    missing=$("$pm" exec tsc -p "$app" --showConfig 2>/dev/null | node -e '
+      let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+        let o = {}; try { o = JSON.parse(s).compilerOptions ?? {} } catch {}
+        console.log(["strict", "noUncheckedIndexedAccess", "noImplicitOverride", "exactOptionalPropertyTypes"].filter((k) => o[k] !== true).join(" "))
+      })')
+    if [ -z "$missing" ]; then ok "tsconfig 엄격 옵션 ($app)"; else bad "tsconfig 엄격 옵션 ($app) 누락: $missing"; fi
   done
 
   # 설정: 조정할 일이 없는 파일은 프리셋과 같아야 하고, 프리셋보다 먼저 읽힐 수 있는 옛 설정이 없어야 한다
