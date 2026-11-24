@@ -13,7 +13,7 @@
 #   COMMIT<TAB><짧은SHA><TAB><제목>
 #   ...
 #   LAST<TAB><그룹 마지막 커밋의 전체SHA>
-#   FILES<TAB><그룹이 건드린 파일 목록(공백 구분)>
+#   FILES<TAB><그룹이 건드린 파일 목록(탭 구분)>
 set -euo pipefail
 
 if [ $# -eq 1 ]; then
@@ -39,6 +39,16 @@ if [ -z "$COMMITS" ]; then
   exit 4
 fi
 
+# 빈 커밋은 파일이 없어 묶을 수 없고, 다시 쌓을 때 조용히 사라진다. 미리 막는다.
+EMPTY=$(for sha in $COMMITS; do
+  [ -n "$(git show --pretty=format: --name-only "$sha")" ] || echo "$sha"
+done)
+if [ -n "$EMPTY" ]; then
+  echo "ERROR: 범위에 변경 파일이 없는 빈 커밋이 있다:" >&2
+  echo "$EMPTY" >&2
+  exit 5
+fi
+
 group_idx=0
 group_files=""
 group_lines=""
@@ -49,7 +59,7 @@ flush() {
   echo "GROUP${group_idx}"
   printf '%s' "$group_lines"
   printf 'LAST\t%s\n' "$group_last"
-  printf 'FILES\t%s\n' "$(printf '%s' "$group_files" | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//')"
+  printf 'FILES\t%s\n' "$(printf '%s' "$group_files" | tr '\n' '\t')"
   echo
 }
 
@@ -59,11 +69,8 @@ for sha in $COMMITS; do
   short=$(git rev-parse --short "$sha")
 
   overlap=0
-  if [ -n "$group_files" ]; then
-    flat=" $(printf '%s' "$group_files" | tr '\n' ' ') "
-    for f in $files; do
-      case "$flat" in *" $f "*) overlap=1; break;; esac
-    done
+  if [ -n "$group_files" ] && grep -Fxq -f <(printf '%s\n' "$group_files") <<<"$files"; then
+    overlap=1
   fi
 
   if [ -z "$group_last" ]; then
