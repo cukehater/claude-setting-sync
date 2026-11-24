@@ -1,18 +1,16 @@
 # --browsers / --devices 환경 매트릭스
 
-같은 시나리오를 여러 브라우저·기기 에뮬레이션에서 돌려 특정 환경에서만 깨지는 것을 찾는다. 실기기가 아니다 — WebKit은 iOS Safari와 다르다(실제 키보드, 주소창, 렌더링 차이는 못 본다). 리포트에 이 한계를 한 줄 적는다.
+같은 시나리오를 여러 브라우저·기기 에뮬레이션에서 돌려 특정 환경에서만 깨지는 것을 찾는다. 실기기가 아니며 WebKit은 iOS Safari와 다르다(실제 키보드, 주소창, 렌더링 차이는 못 본다). 리포트에 이 한계를 한 줄 적는다.
 
 ## 환경 구성
 
-- 환경 = 브라우저 × 기기. 한 축만 주면 다른 축은 기본값(chromium, 데스크톱 1280x720).
-- 기기는 맞는 엔진으로 연다: iPhone/iPad → webkit, Android → chromium(`--browsers`에 없어도 기기 우선).
+- 환경 = 기준 환경 + `--browsers`의 브라우저별 데스크톱(1280x720) + `--devices`의 기기. 브라우저와 기기를 서로 곱하지 않는다.
+- 기기는 맞는 엔진 하나로만 연다: iPhone/iPad → webkit, Android → chromium(`--browsers`에 없어도).
 - **기준 환경** = chromium 데스크톱. 여기서 진단을 끝내 plan.md를 확정한 뒤, 나머지 환경은 그 plan.md를 재생한다.
 - 환경마다 세션 분리: `playwright-cli -s=<환경 이름> open --browser <엔진> [--device "<기기>"] <url>`. 엔진이 없으면 `playwright-cli install-browser <엔진>`.
 - 로그인은 기준 환경의 `auth.json`을 `state-load`로 재사용.
 
 ## 실행 범위
-
-환경 N개면 시간도 N배이므로:
 
 - 기준 환경: plan.md 전체
 - 나머지: `[변경]` 시나리오 + 각 화면 첫 진입(레이아웃 확인). `all` 모드면 `[핵심]` 시나리오.

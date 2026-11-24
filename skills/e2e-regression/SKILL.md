@@ -6,7 +6,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 
 # e2e-regression
 
-변경 코드가 영향을 주는 화면의 **모든 사용자 동작**을 실제 브라우저로 조작해 깨진 곳을 보고한다. 사용자가 테스트 대상을 지시하지 않아도 되게 하는 게 목적이므로, 대상 선정부터 판정까지 스스로 끝낸다. 진행 중 묻는 건 "멈추고 묻는 경우"뿐이다.
+변경 코드가 영향을 주는 화면의 **모든 사용자 동작**을 실제 브라우저로 조작해 깨진 곳을 보고한다. 대상 선정부터 판정까지 스스로 끝내고, "멈추고 묻는 경우"에만 묻는다.
 
 결과물은 대화에 출력하는 리포트와 프로젝트 밖의 `plan.md`(4절)뿐이다. 테스트 코드·spec 파일을 만들지 않고, 프로젝트에 흔적을 남기지 않는다(원래 gitignore된 빌드 산출물 제외).
 
@@ -17,8 +17,9 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 | 인자 | 범위 |
 |---|---|
 | (없음) | 기본 브랜치와의 merge-base 이후 커밋 + 커밋 안 된 변경(staged/unstaged/untracked) |
-| `<브랜치>` / `<커밋>` | 그 지점 이후 ~ 현재 작업 트리 |
-| `A..B` | 해당 커밋 범위만 |
+| `<브랜치>` | 그 브랜치와의 merge-base 이후 ~ 현재 작업 트리 |
+| `<커밋>` | 그 커밋 이후 ~ 현재 작업 트리 |
+| `A..B` | 해당 커밋 범위만. 대상 선정에만 쓰고 검사는 현재 작업 트리로 한다. B가 HEAD와 다르면 리포트 범위에 적는다 |
 | `all` | diff 무시, 모든 라우트 전수검사 |
 
 기본 브랜치: `git symbolic-ref --short refs/remotes/origin/HEAD` (없으면 `main`, 그다음 `master`).
@@ -33,7 +34,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 | `--browsers <목록>` | 크로스 브라우징. 예: `chromium,firefox,webkit` (7절) |
 | `--devices <목록>` | 기기 에뮬레이션. 예: `"iPhone 15,Pixel 7"` (7절) |
 
-**마이그레이션 감지 시**(핵심 의존성 메이저 변경, 1절): 옵션이 없어도 계획 출력에 "마이그레이션: `--baseline <변경 전 ref> --prod` 권장"을 적고, 리포트에서 기대 동작 추론에 기댄 판정은 baseline 대조 전까지 잠정이라고 명시한다. 마이그레이션의 질문은 "이전과 똑같이 동작하나"인데, 추론한 기대 동작으로는 회귀와 원래 동작을 가를 수 없다.
+**마이그레이션 감지 시**(핵심 의존성 메이저 변경, 1절): 옵션이 없어도 계획 출력에 "마이그레이션: `--baseline <변경 전 ref> --prod` 권장"을 적고, 기대 동작 추론에 기댄 판정은 baseline 대조 전까지 잠정이라고 리포트에 명시한다. 추론한 기대 동작으로는 회귀와 원래 동작을 가를 수 없다.
 
 ## 1. 대상 화면 선정
 
@@ -41,10 +42,14 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 
 ### diff 모드
 
+`<base>`는 (없음)이면 기본 브랜치, `<브랜치>`면 그 브랜치와 HEAD의 `git merge-base` 결과이고, `<커밋>`이면 그 커밋이다. `A..B`면 아래 명령의 `<base>` 자리에 `A..B`를 넣고 untracked는 제외한다.
+
 1. `git diff --name-only <base>` + `git ls-files --others --exclude-standard`로 변경 파일 수집. 테스트·문서 등 런타임 무관 파일은 제외하되, 영향이 넓은 공용 설정(라우터, 전역 스타일, API 클라이언트, 상태 store, 미들웨어, 프레임워크 설정)은 포함.
 2. 변경 파일을 import하는 곳을 grep으로 **위로 추적**해 라우트 진입점까지 도달. 라우트 정의는 실제 구조를 보고 판단(Next.js `app/**/page.*`·`pages/**`, React Router 설정, Vue Router `routes`, SvelteKit `routes/**/+page.*`, Nuxt `pages/**` 등).
 3. `git diff <base> -- <file>`로 바뀐 내용을 읽는다. 바뀐 핸들러·조건부 렌더링·폼 검증·API 호출이 집중 검증 대상.
 4. 공용 컴포넌트처럼 영향 화면이 많으면 전부 포함하되, 화면마다 그 컴포넌트 사용 지점을 우선 검증.
+
+변경 파일이나 영향 화면이 0개면 이유와 `all` 사용법을 안내하고 종료한다(의존성 변경은 아래 절로 화면을 찾은 뒤 판단).
 
 ### 의존성 변경
 
@@ -73,9 +78,9 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 
 ## 2. 환경 준비
 
-1. **패키지 매니저**: lockfile로 판단(`pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn, `bun.lock*` → bun, 그 외 npm). `node_modules`가 없거나 lockfile보다 오래됐으면 install. 출력의 peer 의존성 경고는 정적 검사용으로 기록.
-2. **playwright-cli**: `playwright-cli --version` 실패 시 `npm i -g @playwright/cli@latest`(1회성 진단이라 프로젝트 package.json은 건드리지 않는다). 브라우저 실행 실패 시 `playwright-cli install-browser`.
-3. **실행 폴더**: playwright-cli는 현재 디렉터리의 `.playwright-cli/`에 파일을 쓴다. `RUN_DIR=$(mktemp -d)`를 만들고 **모든 playwright-cli 명령을 `cd "$RUN_DIR" && playwright-cli ...`로** 실행한다. 경로 인자(업로드 파일 등)는 절대경로.
+1. **패키지 매니저**: lockfile로 판단(`pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn, `bun.lock*` → bun, 그 외 npm). `node_modules`가 없거나 lockfile보다 오래됐으면 lockfile을 고정해 install(`npm ci`, pnpm·bun·yarn v1 `install --frozen-lockfile`, yarn berry `install --immutable`, lockfile이 없으면 `npm install --no-package-lock`). 출력의 peer 의존성 경고는 정적 검사용으로 기록.
+2. **playwright-cli**: `playwright-cli --version` 실패 시 `npm i -g @playwright/cli@latest`(프로젝트 package.json은 건드리지 않는다). 브라우저 실행 실패 시 `playwright-cli install-browser`.
+3. **실행 폴더**: playwright-cli는 현재 디렉터리의 `.playwright-cli/`에 파일을 쓴다. `RUN_DIR=$(mktemp -d)`를 만들고 **모든 playwright-cli 명령을 `cd "$RUN_DIR" && playwright-cli ...`로** 실행한다. 셸 변수는 Bash 호출 사이에 유지되지 않으므로 절대경로를 출력해 두고 매번 그 값을 쓴다(리포트에 적을 때 Windows면 `cygpath -m`으로 변환). 경로 인자(업로드 파일 등)는 절대경로. 세션은 `open <url>`로 열고 이후 `goto`로 이동한다.
 4. **서버**:
    - dev(기본): package.json의 `dev`(없으면 `start`/`serve`) 스크립트와 포트 확인. 포트가 이미 응답하면 그대로 쓰고, 아니면 백그라운드로 띄워 응답할 때까지 대기.
    - `--prod`: `build` 후 production 서버 실행. Next.js는 `next start`, `output: 'standalone'`이면 `node .next/standalone/server.js`(`.next/static`·`public`을 standalone 폴더로 복사해야 정적 자원이 뜬다), Vite 계열은 `preview`. `NODE_ENV=production`·`.env.production*` 로딩이 dev와 다르다. 업그레이드 위험(번들러 해석 실패, 이미지 최적화·캐시 기본값, 환경변수 로딩)은 production 쪽에 몰려 있다. **빌드 실패는 최우선 실패 항목** — 에러 원문과 원인 추정을 리포트하고, 서버를 띄울 수 없으면 브라우저 진단 없이 종료.
@@ -86,7 +91,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 
 ### 정적 검사 (의존성 변경·`--prod`·`all`일 때)
 
-브라우저로 안 보이는 변경을 먼저 거른다. package.json에 있는 스크립트만 쓰고 없으면 건너뛴다:
+package.json에 있는 스크립트만 쓰고 없으면 건너뛴다:
 
 - 타입체크(`typecheck` 스크립트, 없고 TS면 `tsc --noEmit`), `lint` 스크립트
 - peer 의존성 경고(install 출력 또는 `npm ls`의 invalid/unmet)
@@ -109,7 +114,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
      - 개수 제한 + 1개 분량의 허용 파일
      - 제한값을 못 찾으면 허용 파일만 검증하고 제한 검증은 "미실행(제한값 불명)".
 3. **판정은 관찰 가능한 결과로**: `snapshot`/`find`로 기대한 변화(텍스트, 목록 개수, URL, 요소 상태)를 확인. 에러 없이 클릭됐다는 것만으로는 통과가 아니다.
-4. 동작마다 `console`·`requests` 확인. 콘솔 error, 4xx/5xx, 끝나지 않는 요청은 화면이 멀쩡해 보여도 실패 또는 경고. 의존성 변경이 있으면 console **warning**도 수집(마이그레이션 문제는 deprecation 경고로 먼저 드러난다).
+4. 동작마다 `console --all`·`requests --all`에서 직전 확인 이후 새로 생긴 것을 본다(`--all`이 없으면 마지막 내비게이션 이후만 나온다). 콘솔 error, 4xx/5xx, 끝나지 않는 요청이 있으면 화면이 멀쩡해 보여도 통과가 아니다. 동작 결과가 기대와 다르면 실패, 정상이면 "확인 필요". 의존성 변경이 있으면 console **warning**도 수집(마이그레이션 문제는 deprecation 경고로 먼저 드러난다).
 5. **스스로 변하는 UI**(자동 슬라이드, 토스트, 폴링, 카운트다운)는 임의 시점 스냅샷 한 장으로 판정하지 않는다. hover·포커스로 멈추거나, 상태 전이 뒤 값을 보거나, 간격을 두고 두 번 스냅샷한다. 이런 요소가 걸린 실패는 판정 전 반드시 재확인.
 6. **실패 처리**: 한 번 재시도해 재현 확인. 재현되면 `screenshot --filename="$RUN_DIR/<화면>-<동작>.png"`와 관련 콘솔/네트워크 응답 본문을 증거로 남기고, diff에서 의심 위치(`file:line`)와 이유를 추정. 코드는 수정하지 않는다.
 7. 의도된 변경인지 버그인지 애매하면(문구 변경, 레이아웃 이동 등) "확인 필요"로 분류. `--baseline`이 있으면 대조로 확정.
@@ -126,7 +131,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 
 ## 4. 시나리오 파일 (plan.md)
 
-실제 수행한 시나리오를 `$RUN_DIR/plan.md`에 기록한다. 같은 기준으로 재실행(수정 후 재검증, 다른 앱에 적용)하고 baseline에서 같은 절차를 밟기 위해서다 — 매번 새로 짜면 범위와 판정이 달라진다.
+실제 수행한 시나리오를 `$RUN_DIR/plan.md`에 기록한다. 재실행(수정 후 재검증, 다른 앱에 적용)과 baseline 대조에서 같은 범위·판정 기준을 쓰기 위해서다.
 
 - 대상은 실행마다 바뀌는 ref(e12 등)가 아니라 역할·라벨·텍스트로 적는다.
 - 태그: `[변경]` diff와 직접 관련, `[핵심]` 인증·주요 CRUD·결제/제출, 나머지는 없음. 환경 매트릭스가 이 태그로 범위를 고른다.
@@ -140,7 +145,7 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 - [H1] GET /old-path → 기대: 308, Location: /new-path
 ```
 
-`--plan <파일>`이면 그 시나리오를 **추가·삭제 없이** 수행한다. 화면 구조가 바뀌어 대상을 못 찾으면 실패가 아니라 "시나리오 불일치". 리포트에 plan.md 경로를 적는다(임시 폴더라 OS가 지울 수 있으니 보관은 사용자 몫).
+`--plan <파일>`이면 그 시나리오를 **추가·삭제 없이** 수행한다. 화면 구조가 바뀌어 대상을 못 찾으면 실패가 아니라 "미실행(시나리오 불일치)". 리포트에 plan.md 경로를 적는다(임시 폴더라 OS가 지울 수 있으니 보관은 사용자 몫).
 
 ## 5. 정리
 
@@ -193,4 +198,4 @@ argument-hint: "[all | <git 범위>] [--baseline <ref>] [--prod] [--plan <파일
 | /cart | 수량 증감, 삭제, 빈 장바구니 표시, 결제 이동 |
 ```
 
-실패를 먼저, 통과는 표로 압축. 검증하지 **않은** 것을 숨기지 않는다 — 통과 목록만 보면 커버리지를 과신해 회귀를 놓친다.
+실패를 먼저, 통과는 표로 압축. 검증하지 **않은** 것을 숨기지 않는다.
