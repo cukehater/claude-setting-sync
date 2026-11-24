@@ -60,3 +60,19 @@ For multi-step tasks, state a brief plan:
 ```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+## 5. Branch Naming
+
+**Default when the repo has no convention.** A repo's own rule (repo skill, CONTRIBUTING, existing names in `git branch -a`) wins.
+
+Format: `<prefix>/<ticket>-<short-desc>`, or `<prefix>/<short-desc>` without a ticket.
+
+| Prefix | Use | Branch from |
+|---|---|---|
+| `feature/` | New work | `develop`, or the default branch if there is no `develop` |
+| `bugfix/` | Non-urgent fix | Same as `feature/` |
+| `hotfix/` | Urgent production fix | `main` |
+| `release/<version>` | Release prep (`release/1.4.0`) | `develop` |
+
+- Ticket key keeps its original case (`INTERNAL-1234`). The rest is lowercase English kebab-case, 2-4 words.
+- Examples: `feature/INTERNAL-1234-social-login`, `bugfix/list-scroll-dup`, `hotfix/payment-crash`
