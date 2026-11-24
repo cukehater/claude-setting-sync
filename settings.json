@@ -42,7 +42,8 @@
     "postman@claude-plugins-official": true,
     "impeccable@claude-community": true,
     "vercel@claude-plugins-official": true,
-    "notion@anthropic-plugin-directory": true
+    "notion@anthropic-plugin-directory": true,
+    "bbodek-frontend@synced": false
   },
   "extraKnownMarketplaces": {
     "caveman": {
