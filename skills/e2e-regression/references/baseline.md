@@ -10,5 +10,6 @@
    - 다름 + diff에서 의도 확인 → 의도된 변경
    - 다름 + 의도 근거 없음 → **회귀(실패)**
    - baseline에서도 실패 → 회귀가 아니므로 "확인 필요(기존 결함)"
+   - vitest 실패는 baseline worktree에서 같은 테스트 파일을 `--changed` 없이 실행해 대조한다. baseline 통과 → 회귀 신호(빌드·정적 검사에 ❌), baseline 실패 → 기존 결함, 파일이 없으면 미대조
 5. `--browsers`/`--devices`와 함께면 baseline 대조는 **기준 환경에서만**(환경별 차이는 matrix 대조가 잡는다).
 6. 끝나면 baseline 서버 종료 후 `git worktree remove --force "$RUN_DIR/baseline"`.
