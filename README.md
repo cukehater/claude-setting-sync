@@ -18,6 +18,7 @@ Claude Code 사용자 설정(`~/.claude`)을 여러 디바이스에서 공유하
 | `skills/prompt-forge/` | 요구사항을 AI 지시 프롬프트로 정리 |
 | `skills/business-tone/` | 거친 원문을 비즈니스 문체로 변환 |
 | `skills/tech-report/` | 기술 보고 문서 작성 |
+| `skills/next-preset/` | Next.js + FSD 프로젝트 생성, 기존 프로젝트 변환(`migrate`) |
 
 **플러그인은 파일로 동기화하지 않는다.** `settings.json`의 `enabledPlugins` + `extraKnownMarketplaces` 선언만 있으면 Claude Code가 marketplace에서 다시 clone한다. `plugins/installed_plugins.json`은 절대경로가 박혀 있어 오히려 해로우므로 제외.
 
