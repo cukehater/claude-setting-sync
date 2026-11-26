@@ -21,16 +21,12 @@ process.stdin.on('end', () => {
         .trim();
     const branch = git('branch --show-current');
     if (branch)
-      parts.push(c('1;36', `BRANCH: ${branch}${git('status --porcelain') ? '*' : ''}`));
+      parts.push(c('90', `BRANCH: ${branch}${git('status --porcelain') ? '*' : ''}`));
   } catch {}
 
-  parts.push(c('35', `MODEL: ${model}`));
+  parts.push(c('90', `MODEL: ${model}`));
 
-  // 사용률 색: 평소 흰색, 70% 이상 노랑, 90% 이상 빨강
-  const pct = (label, p) => {
-    const n = Math.round(p);
-    return c(n >= 90 ? '31' : n >= 70 ? '33' : '37', `${label}: ${n}%`);
-  };
+  const pct = (label, p) => c('90', `${label}: ${Math.round(p)}%`);
   parts.push(pct('CONTEXT', used));
 
   // rate_limits는 구버전 CLI 페이로드엔 없다. 값이 올 때만 붙인다.
@@ -43,5 +39,5 @@ process.stdin.on('end', () => {
   const removed = d.cost?.total_lines_removed;
   if (added != null || removed != null) parts.push(`${c('32', `+${added || 0}`)} ${c('31', `-${removed || 0}`)}`);
 
-  process.stdout.write(parts.join(' | '));
+  process.stdout.write(parts.join(c('90', ' | ')));
 });
