@@ -43,7 +43,8 @@
     "impeccable@claude-community": true,
     "vercel@claude-plugins-official": true,
     "notion@anthropic-plugin-directory": true,
-    "bbodek-frontend@synced": false
+    "bbodek-frontend@synced": false,
+    "logo-design@logo-design-skill": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -68,6 +69,12 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-community"
+      }
+    },
+    "logo-design-skill": {
+      "source": {
+        "source": "github",
+        "repo": "kaankiziltug/logo-design-skill"
       }
     }
   },
