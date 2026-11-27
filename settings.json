@@ -8,6 +8,7 @@
     "sessionUrl": false
   },
   "permissions": {
+    "defaultMode": "plan",
     "deny": [
       "Bash(git push)",
       "Bash(git push:*)"
