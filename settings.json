@@ -8,11 +8,11 @@
     "sessionUrl": false
   },
   "permissions": {
-    "defaultMode": "plan",
     "deny": [
       "Bash(git push)",
       "Bash(git push:*)"
-    ]
+    ],
+    "defaultMode": "plan"
   },
   "model": "opus[1m]",
   "hooks": {
