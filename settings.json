@@ -84,9 +84,5 @@
   "theme": "auto",
   "autoCompactEnabled": true,
   "agentPushNotifEnabled": true,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "max"
-    }
-  }
+  "effortLevel": "max"
 }
