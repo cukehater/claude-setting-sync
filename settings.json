@@ -1,7 +1,7 @@
 {
   "env": {
     "EDITOR": "code --wait",
-    "CLAUDE_CODE_EFFORT_LEVEL": "max"
+    "CLAUDE_CODE_EFFORT_LEVEL": "auto"
   },
   "attribution": {
     "commit": "",
@@ -81,6 +81,9 @@
     }
   },
   "language": "Korean",
+  "modelSettings": {
+    "claude-opus-5-5": {}
+  },
   "autoUpdatesChannel": "latest",
   "theme": "auto",
   "autoCompactEnabled": true,
